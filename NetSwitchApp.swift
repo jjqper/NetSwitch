@@ -1016,16 +1016,15 @@ struct ContentView: View {
         }
     }
 
-    /// 设置底部操作提示，并按类型安排自动收起：
-    /// - 成功 / 普通提示（如「无需切换」）：显示 `MESSAGE_AUTO_DISMISS_SECONDS` 秒后在页脚淡出（窗口尺寸不变）；
-    /// - 失败提示：不自动消失，保留到下一次操作，方便看清原因或选中复制；
+    /// 设置底部操作提示，并安排自动收起：
+    /// - 任意非空提示（成功 / 普通 / 失败）：显示 `MESSAGE_AUTO_DISMISS_SECONDS` 秒后在页脚淡出（窗口尺寸不变）；
     /// - 空字符串：立即清空并取消待执行的收起任务。
     /// 新提示会取消上一条提示的收起任务，避免旧定时器把新提示提前清掉。
     private func showMessage(_ text: String) {
         messageDismissItem?.cancel()
         messageDismissItem = nil
         message = text
-        guard !text.isEmpty, !text.hasPrefix("失败") else { return }
+        guard !text.isEmpty else { return }
         let item = DispatchWorkItem {
             if message == text { message = "" }
         }
@@ -1043,7 +1042,7 @@ struct ContentView: View {
         .animation(.easeInOut(duration: 0.25), value: message)
     }
 
-    /// 底部操作提示：单行显示（过长截断，悬停看全文），失败提示常驻、成功/普通提示 5 秒后淡出
+    /// 底部操作提示：单行显示（过长截断，悬停看全文），所有提示 5 秒后淡出
     @ViewBuilder
     private var messageView: some View {
         if !message.isEmpty {
@@ -1208,11 +1207,11 @@ struct ContentView: View {
                 if succeeded {
                     saved.nopasswdEnabled = enable
                     showMessage(enable
-                        ? "成功：已开启免密切换，以后切换无需密码"
-                        : "已关闭免密并移除授权规则，切换时需输入密码")
+                        ? "成功：已开启免密，以后切换网络不用再输密码"
+                        : "成功：已关闭免密，以后切换网络需要输入密码")
                 } else {
                     // 失败时保持点击前的开关状态，不因探测结果改写用户偏好
-                    showMessage("失败：\(detail.isEmpty ? "授权取消或配置失败" : detail)")
+                    showMessage("失败：" + friendlyFailure(detail, fallback: "免密设置没有生效，请再试一次"))
                 }
             }
         }
@@ -1234,8 +1233,8 @@ struct ContentView: View {
         }
         if alreadyAtTarget {
             showMessage(mode == 0
-                ? "当前已是旁路由配置（\(saved.sideNetPrefix).\(saved.sideOctet)），无需切换"
-                : "当前已是主路由 DHCP 模式，无需切换")
+                ? "当前已是旁路由（\(saved.sideNetPrefix).\(saved.sideOctet)），无需切换"
+                : "当前已是主路由（自动获取 IP），无需切换")
             return
         }
 
@@ -1243,7 +1242,7 @@ struct ContentView: View {
                                          prefix: saved.sideNetPrefix,
                                          gateway: saved.sideGateway, dns: saved.sideDNS,
                                          mask: saved.sideMask, service: service) else {
-            showMessage("失败：IP 末位 1-254、前三位、网关 DNS 及掩码需为合法地址")
+            showMessage("失败：填写的 IP 地址、子网掩码、路由器或 DNS 有误，请检查后再试")
             return
         }
 
@@ -1301,12 +1300,12 @@ struct ContentView: View {
                     saved.active = mode
                     refreshInfo()
                     let target = mode == 0
-                        ? "\(saved.sideNetPrefix).\(saved.sideOctet)（旁路由）"
-                        : "DHCP（主路由）"
+                        ? "旁路由（\(saved.sideNetPrefix).\(saved.sideOctet)）"
+                        : "主路由（自动获取 IP）"
                     showMessage("成功：\(service) 已切换到\(target)")
                     checkNopasswd()
                 } else {
-                    showMessage("失败：\(detail.isEmpty ? "授权取消或命令执行失败" : detail)")
+                    showMessage("失败：" + friendlyFailure(detail, fallback: "切换没有完成，请再试一次"))
                 }
             }
         }
@@ -1365,8 +1364,45 @@ func applyAppTheme(_ theme: String) {
     }
 }
 
-/// 底部操作提示自动收起的延时（秒）：仅成功 / 普通提示生效，失败提示常驻到下一次操作
+/// 底部操作提示自动收起的延时（秒）：成功 / 普通 / 失败提示统一到点淡出
 let MESSAGE_AUTO_DISMISS_SECONDS: Double = 5
+
+/// 把系统 / 命令行返回的原始错误（osascript、sudo、networksetup 等）翻译成通俗提示，
+/// 避免把 “0:156: execution error: 用户已取消。 (-128)” 这类技术细节直接显示给用户；
+/// 认不出的原始错误不原样展示，改用调用方给的保底文案。
+func friendlyFailure(_ raw: String, fallback: String) -> String {
+    let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !text.isEmpty else { return fallback }
+    let lower = text.lowercased()
+    // 管理员授权弹窗被取消 / 被系统关闭（AppleScript 错误 -128、-60005 等）
+    if lower.contains("-128") || lower.contains("-60005")
+        || text.contains("用户已取消") || lower.contains("user canceled")
+        || lower.contains("user cancelled") || lower.contains("cancelled by user") {
+        return "已取消管理员授权，未做任何更改"
+    }
+    // 授权服务短暂无响应（Brokered 之类）
+    if lower.contains("broker") || lower.contains("timed out")
+        || lower.contains("connection is invalid") {
+        return "系统授权服务没有响应，请再试一次"
+    }
+    // 免密规则失效或密码不对
+    if lower.contains("a password is required") || lower.contains("no tty present")
+        || lower.contains("incorrect password") || lower.contains("sorry, try again") {
+        return "免密授权已失效，请重新开启免密，或再试一次并输入管理员密码"
+    }
+    // 权限不足
+    if lower.contains("not in sudoers") || lower.contains("permission denied")
+        || lower.contains("operation not permitted") || lower.contains("must be root")
+        || lower.contains("not authorized") {
+        return "没有修改网络设置的权限，请再试一次并允许管理员授权"
+    }
+    // 系统拒绝新的网络参数
+    if lower.contains("is not a valid") || lower.contains("invalid")
+        || lower.contains("nothing changed") || lower.contains("netsetup") {
+        return "系统没有接受新的网络参数，请检查 IP、子网掩码、路由器和 DNS 后再试"
+    }
+    return fallback
+}
 
 /// 页脚（高 18pt）在窗口底部 32pt 留白带（主体 418pt 以下，y 418..450）中的垂直位置：
 /// 居中放置 → 418 + (32 - 18) / 2 = 425pt（占 425..443pt，上下各留 7pt）
