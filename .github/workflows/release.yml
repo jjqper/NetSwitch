@@ -1,0 +1,57 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build app
+        run: ./build.sh
+
+      - name: Package app
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          ZIP="NetSwitch-${TAG}-${RUNNER_ARCH}.zip"
+          ditto -c -k --sequesterRsrc --keepParent NetSwitch.app "$ZIP"
+          echo "ZIP=${ZIP}" >> "$GITHUB_ENV"
+
+      - name: Write release notes
+        run: |
+          cat > NOTES.md <<'NOTES'
+          首个公开版本 v1.0.0。完整说明见 [CHANGELOG.md](https://github.com/jjqper/NetSwitch/blob/main/CHANGELOG.md)。
+
+          ## 亮点
+
+          - 主路由（DHCP）/ 旁路由（固定 IP）一键切换，基于系统 `networksetup`
+          - 免密开关：写入 `/etc/sudoers.d/netswitch` 规则，关闭时真正删除
+          - 操作提示通俗化，统一 5 秒后原位淡出；固定 600×450 窗口
+          - 标准「关于」面板：图标 / NetSwitch / Version 1.0 (1) / Copyright © 2026 jjqper@gmail.com. MIT License.
+          - 应用体积约 1.1 MB，最低支持 macOS 12
+
+          ## 安装
+
+          下载下方 zip 解压，将 `NetSwitch.app` 拖入「应用程序」。本包为 ad-hoc 签名，首次打开若提示「无法验证开发者」，请在「系统设置 → 隐私与安全性」点「仍要打开」，或执行：
+
+          ```bash
+          xattr -dr com.apple.quarantine /Applications/NetSwitch.app
+          ```
+          NOTES
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          gh release create "$TAG" "$ZIP" \
+            --title "NetSwitch ${TAG}" \
+            --notes-file NOTES.md
