@@ -311,3 +311,11 @@
 - 署名：页脚右侧 `v1.0 · 作者：jjqper · 邮箱：jjqper@gmail.com`（10.5pt 次要色，可选中，悬停显示完整信息）；`Info.plist` 增加 `CFBundleGetInfoString` 与 `NSHumanReadableCopyright`（作者 + 邮箱）；README 顶部补充版本/作者/邮箱
 - 验证（2x 截图）：窗口始终 600×450；注入成功提示 t=2.2s 页脚左侧绿色「成功：Ethernet 已切换到…」+ 右侧署名同排，t=7.7s 提示淡出、窗口高度不变；注入超长失败提示显示橙色单行截断、署名仍右对齐不重叠且 5s 后仍在；深色主题下页脚署名可读、旁路由「使用中」徽标为蓝色与「手动」一致；模拟 active=1 因「使用中」以实测配置为准未改变归属（逻辑未强测橙色态，代码为三元色）
 - 临时副本已删除；state.json 保持用户当前值（末位 53、theme=system、active=0），未改网络
+
+### 迭代 v44（去掉右下角署名 + 标准“关于”面板 + 提炼开源工程）
+- 去掉窗口右下角「v1.0 · 作者 · 邮箱」署名（用户反馈为败笔）：删除 `creditView`，页脚只保留左侧操作提示（提示淡入淡出与窗口固定 450 不变）
+- 「关于」面板：`NetSwitchApp` 场景加 `.commands { CommandGroup(replacing: .appInfo) { Button("关于 NetSwitch") { showAboutPanel() } } }`；`showAboutPanel()` 调 `NSApp.orderFrontStandardAboutPanel(options:)`——`applicationName: NetSwitch`、`applicationVersion: CFBundleShortVersionString`、`version: CFBundleVersion`、`credits`（作者：jjqper · 电子邮箱：jjqper@gmail.com，11pt secondaryLabelColor）、`applicationIcon`（AppIcon）；`Info.plist` 的 `NSHumanReadableCopyright` 改为 `Copyright © 2026 jjqper. MIT License.`，`CFBundleGetInfoString` 改为 `NetSwitch 1.0 (1) · 作者：jjqper · 电子邮箱：jjqper@gmail.com`，新增 `LSApplicationCategoryType = public.app-category.utilities`
+  - 验证：临时副本自动弹出面板截图 `about_panel.png`（284×213 pt），版式同参考截图：图标 / 加粗 NetSwitch / Version 1.0 (1) / 作者邮箱 / 版权行
+- 开源工程提炼：新建 `work/NetSwitch` 仓库（git init -b main，提交 df121e1）：`NetSwitchApp.swift`（加文件头注释）、`build.sh`（可无成品独立构建：按 ARCH 编译 + 拷 `Resources/Info.plist` 与 `AppIcon.icns` + ad-hoc 签名，修 bash 中文全角括号前 `$APP` 需写 `${APP}`）、`Resources/`、`tools/icon/`、`legacy/macnet.py`、`docs/dev-log.md`、`docs/images/{screenshot-light,screenshot-dark,about}.png`、`LICENSE`（MIT, 2026 jjqper）、`.gitignore`（忽略 NetSwitch.app/.DS_Store 等）、重写面向 GitHub 的 README（截图、特性、构建、使用、安全权限、数据文件、结构、图标、致谢）
+- 验证：仓库内 `./build.sh` 独立构建通过（x86_64，ad-hoc 签名）；正式版截图确认右下角已无署名，浅/深色正常；state.json 保持用户值（末位 53、system）
+- GitHub 上传：本机无 gh CLI、无 PAT、SSH 公钥未注册到 GitHub（ssh.github.com:443 Permission denied publickey），钥匙串也无凭据 → 已在对话中推荐 GitHub 连接器并等待用户授权后推送
