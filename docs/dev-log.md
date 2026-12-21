@@ -350,3 +350,12 @@
 - 实现：拆分 `ServicePicker.tileIcon` 的绘制逻辑为 `drawTile(colors:glyph:)`（共用圆角方块底：20×20 画布 / 18×18 方块 / 圆角 4.6 / 竖向渐变 + 顶部柔光）、`drawWiFiGlyph()`、`drawEthernetGlyph()`；新增 `networkTileIcon()`（同款蓝底 + 白色地球：优先用系统 `network` 符号，白色、目标宽 12.8pt 居中，另有手绘经纬网兜底）与 `drawGlobeGlyph()`
 - 标题行：`Label("当前网卡", systemImage: "network")` 改为 `HStack(spacing: 5)` + `Image(nsImage: networkTileIcon())` + `Text("当前网卡").font(15pt semibold)`；标题行高增加约 1.5pt，`.padding(.top)` 28.5 → 27 抵消，主体底边回到 418pt（2x 实测卡片底边 y=836px）
 - 验证：浅色/深色截图均显示蓝底白地球、与文字垂直居中（图标 x 62..97、文字 x 113..226，间距约 7.5pt）；注入提示实测页脚墨迹上留白 19px / 下留白 20px（居中保持）；窗口 600×450；临时副本已删，正式版已重启，state.json 仅做过 theme 临时切换并已还原
+
+### 迭代 v48（关于面板邮箱行 + 体积精简 + 开源文档定稿）
+- 关于面板 credits 行改为 `email: jjqper@gmail.com`（去掉「作者：… · 电子邮箱：…」），`CFBundleGetInfoString` 同步为 `NetSwitch 1.0 (1) · email: jjqper@gmail.com`；截图实测关于面板：图标 / NetSwitch / Version 1.0 (1) / email: jjqper@gmail.com / Copyright © 2026 jjqper. MIT License.
+- 体积 2.0 MB → 1.1 MB：
+  - 二进制：编译加 `-Xlinker -dead_strip`，随后 `strip -x` 去本地符号（740 KB → 约 340 KB），重新 ad-hoc 签名；验证启动、界面截图、`codesign -v` 均正常
+  - 图标：`tools/icon/pack_icns.py` 直接把 iconset PNG 以 `icns` 块打包，不经 `iconutil` 重编码；PNG 经 zopfli 无损压缩后图标 1.30 MB → 0.73 MB（保留 16–1024 全部 10 档，NSImage 读取到完整 10 个 representation）
+- 开源文档（供 GitHub 上传前审阅，未推送）：
+  - 重写 `README.md`：徽章、浅/深色与关于截图、功能特性、系统要求、安装（Release 成品 / 源码构建）、使用说明、安全与权限、数据与系统文件、常见问题、项目结构、图标生成、开发提示、更新日志、贡献、协议与致谢、作者；新增 `CHANGELOG.md`（v1.0.0）、`SECURITY.md`（漏洞反馈与权限范围）、`CONTRIBUTING.md`（Issue/PR 约定）
+  - 更新 `docs/images/` 截图（浅/深/关于）为当前界面

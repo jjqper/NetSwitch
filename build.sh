@@ -20,7 +20,10 @@ fi
 mkdir -p "$APP/Contents/MacOS" "$RES"
 # 注意：源码同时包含顶层全局常量与 @main，必须带 -parse-as-library；
 # -target "${ARCH}-apple-macos12.0" 保证在新系统上编出的二进制仍可在 macOS 12 上运行。
-swiftc -O -parse-as-library -target "${ARCH}-apple-macos12.0" NetSwitchApp.swift -o "$BIN"
+swiftc -O -parse-as-library -target "${ARCH}-apple-macos12.0" \
+  -Xlinker -dead_strip NetSwitchApp.swift -o "$BIN"
+# 去掉本地符号（约 740KB → 330KB），再重新签名
+strip -x "$BIN"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$RES/AppIcon.icns"
 codesign --force --deep --sign - "$APP"

@@ -1500,14 +1500,14 @@ struct NetSwitchApp: App {
 }
 
 /// 弹出系统标准「关于」面板：
-/// 版式同常见 macOS 开源 App——App 图标、名称（粗体）、`Version 1.0 (1)`、作者与邮箱、底部版权；
+/// 版式同常见 macOS 开源 App——App 图标、名称（粗体）、`Version 1.0 (1)`、`email: jjqper@gmail.com`、底部版权；
 /// 其中版本号取 Info.plist 的 CFBundleShortVersionString，括号内 build 取 CFBundleVersion，
 /// 底部版权行由 Info.plist 的 NSHumanReadableCopyright 自动带出。
 func showAboutPanel() {
     let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
     let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
     let credits = NSAttributedString(
-        string: "作者：jjqper · 电子邮箱：jjqper@gmail.com",
+        string: "email: jjqper@gmail.com",
         attributes: [
             .font: NSFont.systemFont(ofSize: 11),
             .foregroundColor: NSColor.secondaryLabelColor

@@ -19,7 +19,7 @@
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>CFBundleGetInfoString</key>
-	<string>NetSwitch 1.0 (1) · 作者：jjqper · 电子邮箱：jjqper@gmail.com</string>
+	<string>NetSwitch 1.0 (1) · email: jjqper@gmail.com</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2026 jjqper. MIT License.</string>
 	<key>LSApplicationCategoryType</key>
