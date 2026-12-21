@@ -319,3 +319,9 @@
 - 开源工程提炼：新建 `work/NetSwitch` 仓库（git init -b main，提交 df121e1）：`NetSwitchApp.swift`（加文件头注释）、`build.sh`（可无成品独立构建：按 ARCH 编译 + 拷 `Resources/Info.plist` 与 `AppIcon.icns` + ad-hoc 签名，修 bash 中文全角括号前 `$APP` 需写 `${APP}`）、`Resources/`、`tools/icon/`、`legacy/macnet.py`、`docs/dev-log.md`、`docs/images/{screenshot-light,screenshot-dark,about}.png`、`LICENSE`（MIT, 2026 jjqper）、`.gitignore`（忽略 NetSwitch.app/.DS_Store 等）、重写面向 GitHub 的 README（截图、特性、构建、使用、安全权限、数据文件、结构、图标、致谢）
 - 验证：仓库内 `./build.sh` 独立构建通过（x86_64，ad-hoc 签名）；正式版截图确认右下角已无署名，浅/深色正常；state.json 保持用户值（末位 53、system）
 - GitHub 上传：本机无 gh CLI、无 PAT、SSH 公钥未注册到 GitHub（ssh.github.com:443 Permission denied publickey），钥匙串也无凭据 → 已在对话中推荐 GitHub 连接器并等待用户授权后推送
+
+### 迭代 v45（底部提示行在留白带内垂直居中）
+- 反馈：提示行没在底部留白带里上下居中，太贴近窗口底边，不美观
+- 根因：页脚高 18pt 的框用 `offset(y: 428.5)` 放在 418..450pt 留白带内，顶部离卡片 10.5pt、底部只剩 3.5pt；实测提示墨迹上留白 26px（13pt）、下留白 13px（6.5pt）
+- 改动：新增常量 `FOOTER_TOP_OFFSET = 425`（418 + (32 − 18) / 2），页脚占 y 425..443pt，上下各 7pt；同步修正注释（移除已删署名相关描述）
+- 验证（临时副本注入提示，2x 截图）：普通提示墨迹上留白 19px（9.5pt）/ 下留白 20px（10pt）；失败提示 20px / 20px，居中对称；窗口仍为 600×450；临时副本已删除，正式版已重启，state.json 未改

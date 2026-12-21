@@ -581,8 +581,9 @@ struct ContentView: View {
 
     var body: some View {
         // 主体三块仍占 418pt 高（窗口 450 = 418 + 32 标题栏 → 固定 600×450，4:3）；
-        // 页脚（提示 + 署名）用 offset 画在窗口底部原本空着的 32pt 留白带里（y 428.5..446.5），
-        // 不参与主体布局，因此提示出现/消失只做原位淡入淡出，窗口尺寸全程不变，界面不会“跳一下”。
+        // 页脚（操作提示，高 18pt）用 offset 画在窗口底部原本空着的 32pt 留白带（y 418..450）里，
+        // 垂直居中：y = 418 + (32 - 18) / 2 = 425 → 425..443，上下各留 7pt，不贴底。
+        // 页脚不参与主体布局，因此提示出现/消失只做原位淡入淡出，窗口尺寸全程不变，界面不会“跳一下”。
         ZStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 10) {
                 header
@@ -596,7 +597,7 @@ struct ContentView: View {
             footer
                 .padding(.horizontal, 20)
                 .frame(width: 600, alignment: .leading)
-                .offset(y: 428.5)
+                .offset(y: FOOTER_TOP_OFFSET)
         }
         .frame(width: 600, height: 418, alignment: .top)
         .ignoresSafeArea(.container, edges: .top)
@@ -1366,6 +1367,10 @@ func applyAppTheme(_ theme: String) {
 
 /// 底部操作提示自动收起的延时（秒）：仅成功 / 普通提示生效，失败提示常驻到下一次操作
 let MESSAGE_AUTO_DISMISS_SECONDS: Double = 5
+
+/// 页脚（高 18pt）在窗口底部 32pt 留白带（主体 418pt 以下，y 418..450）中的垂直位置：
+/// 居中放置 → 418 + (32 - 18) / 2 = 425pt（占 425..443pt，上下各留 7pt）
+let FOOTER_TOP_OFFSET: CGFloat = 425
 
 /// 主题切换控件几何（以 600pt 宽窗口、内容区 x=20..580 为基准）：
 /// 内部按钮组宽 = 3×29（按钮）+ 2×2（间距）+ 2×2（内边距）= 95pt；
