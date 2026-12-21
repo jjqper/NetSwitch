@@ -377,13 +377,29 @@ struct ServicePicker: NSViewRepresentable {
     /// 自绘圆角方块网卡图标（20×20 画布，方块 18×18、圆角 4.6，上浅下深渐变 + 顶部柔光）
     /// 彩色图（非模板图），深色菜单里同样是蓝/灰底白符号，与系统设置里一致
     static func tileIcon(wireless: Bool) -> NSImage {
+        drawTile(colors: wireless
+                 ? [0x66AAFA, 0x3C86F6, 0x3A84F5]
+                 : [0xB1B2B6, 0x8E8E93, 0x8C8C91]) {
+            if wireless { drawWiFiGlyph() } else { drawEthernetGlyph() }
+        }
+    }
+
+    /// 标题「当前网卡」用的 macOS 26（Tahoe）「网络」图标：同款蓝色圆角方块 + 白色地球（经纬网），
+    /// 与下拉里的无线图标同底色，观感与系统设置的「网络」图标一致
+    static func networkTileIcon() -> NSImage {
+        drawTile(colors: [0x66AAFA, 0x3C86F6, 0x3A84F5]) {
+            drawGlobeGlyph()
+        }
+    }
+
+    /// 画 Tahoe 风格圆角方块底（蓝色 / 灰色三段渐变 + 左上柔光），再叠加白色符号
+    private static func drawTile(colors hexes: [UInt32], glyph: () -> Void) -> NSImage {
         func color(_ hex: UInt32, _ a: CGFloat = 1) -> CGColor {
             CGColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255,
                     green: CGFloat((hex >> 8) & 0xFF) / 255,
                     blue: CGFloat(hex & 0xFF) / 255, alpha: a)
         }
-        let size = NSSize(width: 20, height: 20)
-        let img = NSImage(size: size)
+        let img = NSImage(size: NSSize(width: 20, height: 20))
         img.lockFocus()
         defer { img.unlockFocus() }
         guard let ctx = NSGraphicsContext.current?.cgContext else { return img }
@@ -391,13 +407,11 @@ struct ServicePicker: NSViewRepresentable {
         let tile = CGRect(x: 1, y: 1, width: 18, height: 18)
         let path = CGPath(roundedRect: tile, cornerWidth: 4.6, cornerHeight: 4.6, transform: nil)
 
-        // 底色：蓝 / 系统灰，自顶部亮色向底部深色过渡（比例取自系统设置图标）
+        // 底色：自顶部亮色向底部深色过渡（比例取自系统设置图标）
         ctx.saveGState()
         ctx.addPath(path)
         ctx.clip()
-        let colors: [CGColor] = wireless
-            ? [color(0x66AAFA), color(0x3C86F6), color(0x3A84F5)]
-            : [color(0xB1B2B6), color(0x8E8E93), color(0x8C8C91)]
+        let colors = hexes.map { color($0) }
         let grad = CGGradient(colorsSpace: cs, colors: colors as CFArray, locations: [0.0, 0.66, 1.0])!
         ctx.drawLinearGradient(grad, start: CGPoint(x: 10, y: 19), end: CGPoint(x: 10, y: 1), options: [])
         let glow = CGGradient(colorsSpace: cs,
@@ -407,53 +421,93 @@ struct ServicePicker: NSViewRepresentable {
                                endCenter: CGPoint(x: 7, y: 18), endRadius: 14, options: [])
         ctx.restoreGState()
 
-        if wireless {
-            // 白色 Wi‑Fi 波纹：优先用系统符号（观感与系统一致），不可用时手绘近似
-            let base = NSImage.SymbolConfiguration(pointSize: 13, weight: .bold)
-            let white = NSImage.SymbolConfiguration(paletteColors: [NSColor.white])
-            if let sym = NSImage(systemSymbolName: "wifi", accessibilityDescription: nil)?
-                .withSymbolConfiguration(base.applying(white)), sym.size.width > 0 {
-                let targetW: CGFloat = 11.6
-                let targetH = targetW * sym.size.height / sym.size.width
-                let rect = CGRect(x: 10 - targetW / 2, y: 10.6 - targetH / 2,
-                                  width: targetW, height: targetH)
-                sym.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1)
-            } else {
-                NSColor.white.set()
-                for (r, w) in [(CGFloat(6.3), CGFloat(1.7)), (CGFloat(4.0), CGFloat(1.7))] {
-                    let arc = NSBezierPath()
-                    arc.appendArc(withCenter: CGPoint(x: 10, y: 9.2), radius: r,
-                                  startAngle: 52, endAngle: 128, clockwise: false)
-                    arc.lineWidth = w
-                    arc.stroke()
-                }
-                let dot = NSBezierPath()
-                dot.appendArc(withCenter: CGPoint(x: 10, y: 9.2), radius: 1.55,
-                              startAngle: 55, endAngle: 125, clockwise: false)
-                dot.lineWidth = 1.9
-                dot.stroke()
-            }
+        glyph()
+        return img
+    }
+
+    /// 白色 Wi‑Fi 波纹：优先用系统符号（观感与系统一致），不可用时手绘近似
+    private static func drawWiFiGlyph() {
+        let base = NSImage.SymbolConfiguration(pointSize: 13, weight: .bold)
+        let white = NSImage.SymbolConfiguration(paletteColors: [NSColor.white])
+        if let sym = NSImage(systemSymbolName: "wifi", accessibilityDescription: nil)?
+            .withSymbolConfiguration(base.applying(white)), sym.size.width > 0 {
+            let targetW: CGFloat = 11.6
+            let targetH = targetW * sym.size.height / sym.size.width
+            let rect = CGRect(x: 10 - targetW / 2, y: 10.6 - targetH / 2,
+                              width: targetW, height: targetH)
+            sym.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1)
         } else {
-            // 白色 “< ••• >” 符号：左右尖括号 + 中间三个圆点
+            NSColor.white.set()
+            for (r, w) in [(CGFloat(6.3), CGFloat(1.7)), (CGFloat(4.0), CGFloat(1.7))] {
+                let arc = NSBezierPath()
+                arc.appendArc(withCenter: CGPoint(x: 10, y: 9.2), radius: r,
+                              startAngle: 52, endAngle: 128, clockwise: false)
+                arc.lineWidth = w
+                arc.stroke()
+            }
+            let dot = NSBezierPath()
+            dot.appendArc(withCenter: CGPoint(x: 10, y: 9.2), radius: 1.55,
+                          startAngle: 55, endAngle: 125, clockwise: false)
+            dot.lineWidth = 1.9
+            dot.stroke()
+        }
+    }
+
+    /// 白色 “< ••• >” 符号：左右尖括号 + 中间三个圆点
+    private static func drawEthernetGlyph() {
+        NSColor.white.setStroke()
+        NSColor.white.setFill()
+        let p = NSBezierPath()
+        p.lineWidth = 1.05
+        p.lineCapStyle = .round
+        p.lineJoinStyle = .round
+        p.move(to: NSPoint(x: 6.45, y: 13.65))
+        p.line(to: NSPoint(x: 3.65, y: 10.0))
+        p.line(to: NSPoint(x: 6.45, y: 6.35))
+        p.move(to: NSPoint(x: 13.55, y: 13.65))
+        p.line(to: NSPoint(x: 16.35, y: 10.0))
+        p.line(to: NSPoint(x: 13.55, y: 6.35))
+        p.stroke()
+        for dx in [CGFloat(-2.75), 0.0, 2.75] {
+            let r: CGFloat = 0.72
+            NSBezierPath(ovalIn: NSRect(x: 10 + dx - r, y: 10 - r, width: r * 2, height: r * 2)).fill()
+        }
+    }
+
+    /// 白色地球（经纬网）：优先用系统 network 符号（与 Tahoe「网络」图标同款），不可用时手绘近似
+    private static func drawGlobeGlyph() {
+        let base = NSImage.SymbolConfiguration(pointSize: 13, weight: .bold)
+        let white = NSImage.SymbolConfiguration(paletteColors: [NSColor.white])
+        if let sym = NSImage(systemSymbolName: "network", accessibilityDescription: nil)?
+            .withSymbolConfiguration(base.applying(white)), sym.size.width > 0 {
+            let targetW: CGFloat = 12.8
+            let targetH = targetW * sym.size.height / sym.size.width
+            let rect = CGRect(x: 10 - targetW / 2, y: 10 - targetH / 2,
+                              width: targetW, height: targetH)
+            sym.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1)
+        } else {
+            // 手绘兜底：外圆 + 竖向经线椭圆 + 两条纬线弧 + 赤道
             NSColor.white.setStroke()
-            NSColor.white.setFill()
-            let p = NSBezierPath()
-            p.lineWidth = 1.05
-            p.lineCapStyle = .round
-            p.lineJoinStyle = .round
-            p.move(to: NSPoint(x: 6.45, y: 13.65))
-            p.line(to: NSPoint(x: 3.65, y: 10.0))
-            p.line(to: NSPoint(x: 6.45, y: 6.35))
-            p.move(to: NSPoint(x: 13.55, y: 13.65))
-            p.line(to: NSPoint(x: 16.35, y: 10.0))
-            p.line(to: NSPoint(x: 13.55, y: 6.35))
-            p.stroke()
-            for dx in [CGFloat(-2.75), 0.0, 2.75] {
-                let r: CGFloat = 0.72
-                NSBezierPath(ovalIn: NSRect(x: 10 + dx - r, y: 10 - r, width: r * 2, height: r * 2)).fill()
+            let line: CGFloat = 1.15
+            let outer = NSBezierPath(ovalIn: NSRect(x: 4.2, y: 4.2, width: 11.6, height: 11.6))
+            outer.lineWidth = line
+            outer.stroke()
+            let meridian = NSBezierPath(ovalIn: NSRect(x: 7.25, y: 4.2, width: 5.5, height: 11.6))
+            meridian.lineWidth = line
+            meridian.stroke()
+            for (cy, ry) in [(CGFloat(10), CGFloat(0.0)), (CGFloat(12.9), CGFloat(1.6)), (CGFloat(7.1), CGFloat(1.6))] {
+                let p = NSBezierPath()
+                if ry == 0 {
+                    p.move(to: NSPoint(x: 4.3, y: cy))
+                    p.line(to: NSPoint(x: 15.7, y: cy))
+                } else {
+                    p.appendArc(withCenter: CGPoint(x: 10, y: cy + (cy > 10 ? -2.4 : 2.4)), radius: 6.5,
+                                startAngle: cy > 10 ? 200 : 20, endAngle: cy > 10 ? 340 : 160, clockwise: false)
+                }
+                p.lineWidth = line
+                p.stroke()
             }
         }
-        return img
     }
 
     final class Coordinator: NSObject {
@@ -592,7 +646,9 @@ struct ContentView: View {
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 1)
-            .padding(.top, 28.5)   // 「当前网卡」放大到 15pt 后标题行高约 +1.5pt，顶部内边距相应减 1.5pt 保持内容仍落在 418pt 内
+            // 顶部内边距 27：抵消「当前网卡」标题行（15pt 文字 + 20pt Tahoe 网络图标）比原 Label 多出的约 1.5pt，
+            // 使主体仍收在 418pt 内、底部 32pt 留白带与页脚提示位置不变
+            .padding(.top, 27)
             .frame(width: 600, height: 418, alignment: .top)
             footer
                 .padding(.horizontal, 20)
@@ -724,9 +780,13 @@ struct ContentView: View {
     private var interfaceCard: some View {
         GroupBox(label:
             HStack {
-                // 与下方「主路由 / 旁路由」卡片标题同字号同字重（15pt semibold），视觉层级统一
-                Label("当前网卡", systemImage: "network")
-                    .font(.system(size: 15, weight: .semibold))
+                // 图标换成 Tahoe「网络」风格蓝底白地球；文字与下方「主路由 / 旁路由」卡片标题同字号同字重（15pt semibold）
+                HStack(spacing: 5) {
+                    Image(nsImage: ServicePicker.networkTileIcon())
+                        .interpolation(.high)
+                    Text("当前网卡")
+                        .font(.system(size: 15, weight: .semibold))
+                }
                 Spacer()
                 Toggle(isOn: Binding(
                     get: { saved.nopasswdEnabled },

@@ -343,3 +343,10 @@
   - 参数校验：「失败：填写的 IP 地址、子网掩码、路由器或 DNS 有误，请检查后再试」
 - 自动收起：`showMessage` 移除 `!text.hasPrefix("失败")` 条件，任意非空提示统一 `MESSAGE_AUTO_DISMISS_SECONDS = 5` 秒后淡出；同步更新注释
 - 验证：脚本单测 `friendlyFailure` 8 组输入符合预期；临时副本注入原始取消报错 → 截图显示橙色「失败：已取消管理员授权，未做任何更改」，t=2.5s 在页脚垂直居中，t=7.7s 已淡出且窗口始终 600×450；注入最长失败文案单行完整显示未截断；临时副本已删除，正式版已重启，state.json 未改
+
+### 迭代 v47（「当前网卡」图标改为 Tahoe「网络」风格）
+- 需求：把「当前网卡」的 SF Symbol 纯线条图标换成与 macOS 26「系统设置 → 网络」一致的图标（参考截图：蓝色圆角方块 + 白色经纬网地球）
+- 参考测量（用户截图 2x）：方块 40×40px = 20×20pt，顶部色 #61A5F8、底部 #3B86F6，与现有无线图标蓝色渐变（#66AAFA → #3A84F5）一致；地球直径约方块的 69%
+- 实现：拆分 `ServicePicker.tileIcon` 的绘制逻辑为 `drawTile(colors:glyph:)`（共用圆角方块底：20×20 画布 / 18×18 方块 / 圆角 4.6 / 竖向渐变 + 顶部柔光）、`drawWiFiGlyph()`、`drawEthernetGlyph()`；新增 `networkTileIcon()`（同款蓝底 + 白色地球：优先用系统 `network` 符号，白色、目标宽 12.8pt 居中，另有手绘经纬网兜底）与 `drawGlobeGlyph()`
+- 标题行：`Label("当前网卡", systemImage: "network")` 改为 `HStack(spacing: 5)` + `Image(nsImage: networkTileIcon())` + `Text("当前网卡").font(15pt semibold)`；标题行高增加约 1.5pt，`.padding(.top)` 28.5 → 27 抵消，主体底边回到 418pt（2x 实测卡片底边 y=836px）
+- 验证：浅色/深色截图均显示蓝底白地球、与文字垂直居中（图标 x 62..97、文字 x 113..226，间距约 7.5pt）；注入提示实测页脚墨迹上留白 19px / 下留白 20px（居中保持）；窗口 600×450；临时副本已删，正式版已重启，state.json 仅做过 theme 临时切换并已还原
