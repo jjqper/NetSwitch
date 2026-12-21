@@ -359,3 +359,9 @@
 - 开源文档（供 GitHub 上传前审阅，未推送）：
   - 重写 `README.md`：徽章、浅/深色与关于截图、功能特性、系统要求、安装（Release 成品 / 源码构建）、使用说明、安全与权限、数据与系统文件、常见问题、项目结构、图标生成、开发提示、更新日志、贡献、协议与致谢、作者；新增 `CHANGELOG.md`（v1.0.0）、`SECURITY.md`（漏洞反馈与权限范围）、`CONTRIBUTING.md`（Issue/PR 约定）
   - 更新 `docs/images/` 截图（浅/深/关于）为当前界面
+
+### 迭代 v49（关于面板去掉邮箱行，版权行补邮箱）
+- 按用户要求：`showAboutPanel()` 去掉 `.credits`（不再传 `email: jjqper@gmail.com` 行），只保留图标 / 名称 / `Version 1.0 (1)` / 底部版权；同步删除 `credits` 变量与相关注释
+- `Info.plist`：`NSHumanReadableCopyright` 改为 `Copyright © 2026 jjqper@gmail.com. MIT License.`；`CFBundleGetInfoString` 去掉邮箱，改为 `NetSwitch 1.0 (1)`
+- 文档同步：README「关于面板」、CHANGELOG 1.0.0 条目改为「图标、名称、`Version 1.0 (1)`、版权行 `Copyright © 2026 jjqper@gmail.com. MIT License.`」；更新 `docs/images/about.png`
+- 验证：临时副本自动弹出关于面板截图，实测显示 图标 / NetSwitch / Version 1.0 (1) / Copyright © 2026 jjqper@gmail.com. MIT License.（无 email 行），窗口 284×191；仓库 `./build.sh` 与工作目录构建二进制哈希一致，`codesign -v` 通过，正式版已重启

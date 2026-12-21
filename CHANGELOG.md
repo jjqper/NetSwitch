@@ -18,7 +18,7 @@
 - 标题栏主题切换：跟随系统 / 白天 / 黑夜，经 `NSApp.appearance` 生效并保存
 - 固定 600×450（4:3）窗口；底部留白带垂直居中显示操作提示，所有提示 5 秒后原位淡出，不改变窗口尺寸
 - 提示文案通俗化：系统原始错误经 `friendlyFailure` 翻译（如取消授权、免密失效、授权服务无响应、权限不足等）
-- 标准「关于」面板：图标、名称、`Version 1.0 (1)`、`email: jjqper@gmail.com`、MIT 版权行
+- 标准「关于」面板：图标、名称、`Version 1.0 (1)`、版权行 `Copyright © 2026 jjqper@gmail.com. MIT License.`
 - 应用图标生成脚本（CoreGraphics 矢量绘制）与 `pack_icns.py` 直接打包 `.icns`
 - 构建脚本 `build.sh`：按本机架构编译（`ARCH=arm64|x86_64` 可指定），`-Xlinker -dead_strip` + `strip -x` 裁剪符号，ad-hoc 签名
 
