@@ -1,0 +1,13 @@
+# macOS
+.DS_Store
+
+# 构建产物
+NetSwitch.app/
+*.iconset/
+*.dSYM/
+build/
+
+# Xcode / SwiftPM（若后续引入）
+.build/
+*.xcuserstate
+xcuserdata/

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>NetSwitch</string>
+	<key>CFBundleDisplayName</key>
+	<string>NetSwitch</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.netswitch.app</string>
+	<key>CFBundleExecutable</key>
+	<string>NetSwitch</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon.icns</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>CFBundleGetInfoString</key>
+	<string>NetSwitch 1.0 (1) · 作者：jjqper · 电子邮箱：jjqper@gmail.com</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Copyright © 2026 jjqper. MIT License.</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>12.0</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+</dict>
+</plist>
