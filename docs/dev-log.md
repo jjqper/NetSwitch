@@ -389,4 +389,6 @@
 - 重新构建后以临时副本自动弹出关于面板捕获（深色主题），`docs/images/about.png` 更新为 `Version 1.0.1 (2)`，窗口 284×187、Lanczos 2× 放大为 568×374
 - `CHANGELOG.md` 将 `[Unreleased]` 归档为 `[1.0.1] - 2026-12-22` 并补版本链接
 - 新增 `tools/release_notes.py`：按 tag 从 `CHANGELOG.md` 自动提取当前版本段落生成 Release 说明（含统一安装说明），`.github/workflows/release.yml` 的 `Write release notes` 步骤改为调用该脚本，避免发布说明写死旧版本
-- 提交并推送 `main`；打 tag `v1.0.1` 推送触发 Release 工作流，自动构建 x86_64 附件 `NetSwitch-v1.0.1-x86_64.zip` 并发布 Release
+- 提交并推送 `main`（`fd2da87`）；打 tag `v1.0.1` 推送触发 Release 工作流（run `50962473708`，38s 成功），自动构建 x86_64 附件 `NetSwitch-v1.0.1-x86_64.zip`（1,417,129 字节，sha256 `1253402500b5ea63fc71ee5275d6d542ab60a579d1f659c797a543a8906c2bc2`）并发布 Release：https://github.com/jjqper/NetSwitch/releases/tag/v1.0.1
+- 附件校验：解压后 `codesign --verify --deep --strict` 通过、`lipo -archs` 为 `x86_64`、`Info.plist` 为 `1.0.1 (2)`；Release 列表显示 `v1.0.1` 为 Latest
+- 同步重新构建本机 `NetSwitch.app`（1.0.1 (2)）并重新打包工作区存档 `NetSwitch-2026-12-22.zip`
