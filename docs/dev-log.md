@@ -383,3 +383,10 @@
 - 以本机 macOS 12.7.6 正式版 App 重新截取浅色 / 深色 / 关于三张界面图：浅色为「跟随系统」、深色经 `state.json` 切换主题后重启捕获、关于面板用临时副本自动弹出捕获，随后恢复 `theme=system` 与原有状态
 - 截图内容为当前真实配置：Wi‑Fi · en1、手动 192.168.2.49、四项全绿、「模式：手动」橙色、旁路由「使用中」绿色、免密开启；与本机 1x 屏幕原始 600×446（关于 284×187）经 Lanczos 2× 放大为 1200×892（关于 568×374），替换 `docs/images/` 三张图，同步 CHANGELOG [Unreleased]
 - 工作区提交并通过 `origin`（GitHub `main`，HTTPS）推送；重新运行 `./build.sh` 构建 x86_64 App 并打包 `NetSwitch-2026-12-22.zip` 存档
+
+### 迭代 v53（发布 v1.0.1：版本号、Release 说明自动生成与 Release 上传）
+- 版本号提升：`Resources/Info.plist` 的 `CFBundleShortVersionString` 1.0 → 1.0.1、`CFBundleVersion` 1 → 2、`CFBundleGetInfoString` 改为 `NetSwitch 1.0.1 (2)`；`showAboutPanel()` 默认回退值、README「关于面板」描述同步更新
+- 重新构建后以临时副本自动弹出关于面板捕获（深色主题），`docs/images/about.png` 更新为 `Version 1.0.1 (2)`，窗口 284×187、Lanczos 2× 放大为 568×374
+- `CHANGELOG.md` 将 `[Unreleased]` 归档为 `[1.0.1] - 2026-12-22` 并补版本链接
+- 新增 `tools/release_notes.py`：按 tag 从 `CHANGELOG.md` 自动提取当前版本段落生成 Release 说明（含统一安装说明），`.github/workflows/release.yml` 的 `Write release notes` 步骤改为调用该脚本，避免发布说明写死旧版本
+- 提交并推送 `main`；打 tag `v1.0.1` 推送触发 Release 工作流，自动构建 x86_64 附件 `NetSwitch-v1.0.1-x86_64.zip` 并发布 Release

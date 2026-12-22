@@ -2,7 +2,7 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+## [1.0.1] - 2026-12-22
 
 ### Changed
 
@@ -44,4 +44,5 @@
 - 最低支持 macOS 12；针对 macOS 26 的窗口初始尺寸、`Picker` 胶囊化、`preferredColorScheme` 切主题异常等问题做了兼容处理
 - 安全相关说明见 [SECURITY.md](SECURITY.md)
 
+[1.0.1]: https://github.com/jjqper/NetSwitch/releases/tag/v1.0.1
 [1.0.0]: https://github.com/jjqper/NetSwitch/releases/tag/v1.0.0

@@ -1498,12 +1498,12 @@ struct NetSwitchApp: App {
 }
 
 /// 弹出系统标准「关于」面板：
-/// 版式同常见 macOS 开源 App——App 图标、名称（粗体）、`Version 1.0 (1)`、底部版权；
+/// 版式同常见 macOS 开源 App——App 图标、名称（粗体）、`Version 1.0.1 (2)`、底部版权；
 /// 其中版本号取 Info.plist 的 CFBundleShortVersionString，括号内 build 取 CFBundleVersion，
 /// 底部版权行由 Info.plist 的 NSHumanReadableCopyright 自动带出。
 func showAboutPanel() {
-    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
-    let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.1"
+    let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "2"
     let icon = (NSImage(named: NSImage.applicationIconName) ?? NSApp.applicationIconImage) ?? NSImage()
     NSApp.orderFrontStandardAboutPanel(options: [
         .applicationName: "NetSwitch",
