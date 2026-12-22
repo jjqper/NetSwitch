@@ -365,3 +365,10 @@
 - `Info.plist`：`NSHumanReadableCopyright` 改为 `Copyright © 2026 jjqper@gmail.com. MIT License.`；`CFBundleGetInfoString` 去掉邮箱，改为 `NetSwitch 1.0 (1)`
 - 文档同步：README「关于面板」、CHANGELOG 1.0.0 条目改为「图标、名称、`Version 1.0 (1)`、版权行 `Copyright © 2026 jjqper@gmail.com. MIT License.`」；更新 `docs/images/about.png`
 - 验证：临时副本自动弹出关于面板截图，实测显示 图标 / NetSwitch / Version 1.0 (1) / Copyright © 2026 jjqper@gmail.com. MIT License.（无 email 行），窗口 284×191；仓库 `./build.sh` 与工作目录构建二进制哈希一致，`codesign -v` 通过，正式版已重启
+
+### 迭代 v50（GitHub 开源发布：v1.0.0 tag、Release 工作流与 x86_64 修正）
+- 推送到 GitHub：本机 22 端口不通，走 `ssh://git@ssh.github.com:443/jjqper/NetSwitch.git`；`main` 7 个提交（HEAD 85d4fc3）推送成功，新克隆核对 tree 哈希（ac79185…）与 4 个二进制文件 sha256 全部一致
+- 新增 `.github/workflows/release.yml`（提交 bd4986a）：push `v*` 标签 → macOS 运行器 `./build.sh` → `ditto` 打包 → `gh release create` 上传附件并写安装说明；首次 tag 推送未触发工作流，删除远端 tag 重推后 Release #1 success
+- 附件架构修正：首次 Release 由 `macos-latest`（ARM64）按 `uname -m` 编成 ARM64，与本机验证的 x86_64 不符；工作流固定 `BUILD_ARCH: x86_64` 交叉编译并打印 `lipo -archs`，附件更名 `NetSwitch-v1.0.0-x86_64.zip`，发布步骤改为先删同名 Release（`--cleanup-tag=false`）再重建（提交 bbe4010）；tag 移到 bbe4010 重推，Release #2 success
+- 附件校验：`NetSwitch-v1.0.0-x86_64.zip` 871,068 字节、sha256 `66dc459e…b69f`；解压后二进制 `Mach-O 64-bit executable x86_64`、`codesign -v` 通过，二进制 sha256 `c52eec7c…01aa` 与本机验证版逐字节一致
+- 发布地址：https://github.com/jjqper/NetSwitch/releases/tag/v1.0.0
