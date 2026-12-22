@@ -2,6 +2,17 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### Changed
+
+- 「模式」一栏的「使用 DHCP」「手动」统一为橙色（原为 DHCP 橙、手动蓝）
+- 两张卡片的「使用中」徽标统一为绿色（原为主路由橙、旁路由蓝），语义与信息区一致：橙色只表示获取方式，绿色只表示使用中 / 配置一致
+
+### Fixed
+
+- 修复 macOS 12 / 14 下 Dock、访达中的小尺寸图标（16 / 32px）花屏：`pack_icns.py` 改用系统 `iconutil` 打包，小图写入旧式 `ic04 / ic05` 块，不再手工写 `icp4 / icp5` PNG 块
+
 ## [1.0.0] - 2026-12-21
 
 首个公开版本，包含完整的界面、切换逻辑与 macOS 26 适配。

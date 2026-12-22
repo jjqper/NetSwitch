@@ -5,9 +5,9 @@ macOS 主旁路由一键切换小工具：在「主路由（DHCP 自动获取）
 ![platform](https://img.shields.io/badge/platform-macOS%2012%2B-111111?logo=apple&logoColor=white)
 ![swift](https://img.shields.io/badge/Swift-5-F05138?logo=swift&logoColor=white)
 ![license](https://img.shields.io/badge/license-MIT-blue)
-![size](https://img.shields.io/badge/app-~1.1%20MB-2ea44f)
+![size](https://img.shields.io/badge/app-~1.6%20MB-2ea44f)
 
-基于 SwiftUI + AppKit 的单文件实现（`NetSwitchApp.swift`，约 1400 行），无任何第三方依赖；构建产物 `NetSwitch.app` 仅约 1.1 MB（二进制约 340 KB + 图标约 730 KB），最低支持 macOS 12。
+基于 SwiftUI + AppKit 的单文件实现（`NetSwitchApp.swift`，约 1500 行），无任何第三方依赖；构建产物 `NetSwitch.app` 约 1.6 MB（二进制约 350 KB + 图标约 1.3 MB，图标经系统 `iconutil` 打包以确保旧版 macOS 小图标正常），最低支持 macOS 12。
 
 <p align="center">
   <img src="docs/images/screenshot-light.png" width="49%" alt="浅色界面">
@@ -21,7 +21,7 @@ macOS 主旁路由一键切换小工具：在「主路由（DHCP 自动获取）
 - **一键切换**：两张卡片分别对应主路由 / 旁路由，点「切换」即执行对应的 `networksetup` 命令
   - 主路由（使用 DHCP）：`networksetup -setdhcp <服务>`、`networksetup -setdnsservers <服务> Empty`
   - 旁路由（手动）：`networksetup -setmanual <服务> <IP> <掩码> <网关>`、`networksetup -setdnsservers <服务> <DNS>`
-- **实时状态比对**：每 5 秒自动刷新当前网卡的 IP、子网掩码、路由器、DNS，与旁路由卡片逐项比对——一致绿色、不一致红色；「模式」一栏手动为蓝色、DHCP 为橙色；卡片右上角「使用中」徽标与「模式」取值同色（主路由 = 橙、旁路由 = 蓝），以实测配置为准，不靠猜测
+- **实时状态比对**：每 5 秒自动刷新当前网卡的 IP、子网掩码、路由器、DNS，与旁路由卡片逐项比对——一致绿色、不一致红色；「模式」一栏（使用 DHCP / 手动）统一为橙色，表示当前获取方式；卡片右上角「使用中」徽标统一为绿色，表示当前生效的卡片，以实测配置为准，不靠猜测
 - **切换前判重**：当前配置已是目标状态时直接提示「无需切换」，不执行命令、不弹授权框，避免「点了取消却报失败」的误报
 - **免密开关**：开启后在 `/etc/sudoers.d/netswitch` 写入仅允许 `networksetup` 及删除规则自身的 NOPASSWD 规则，之后切换不再输密码；关闭会真正删除该规则
 - **网卡识别**：自动扫描物理网卡（有线 / Wi‑Fi），「当前网卡」标题使用 macOS 26（Tahoe）「系统设置 → 网络」风格蓝色圆角方块 + 白色地球图标；下拉列表同样使用自绘彩色圆角方块（无线蓝底白色 Wi‑Fi 波纹、有线灰底白色 `<•••>` 以太网符号），并采用原生 `NSPopUpButton` 保证通栏长条样式
@@ -138,15 +138,14 @@ NetSwitch/
 
 Dock / 关于面板图标为蓝底白色双向箭头（Lucide `arrow-left-right`，ISC 许可）+ 左右两个白色网络节点圆点（上箭头指向左节点、下箭头指向右节点），表示主路由与旁路由之间的双向切换。
 
-重新生成图标（可选，安装 `zopfli` 可再把图标从 ~1.3 MB 无损压到 ~750 KB）：
+重新生成图标（`pack_icns.py` 委托系统 `iconutil` 打包，16/32 小图写入旧式 `ic04/ic05` 块，保证 macOS 12/14/26 都能正确解码；手工把 PNG 塞进 `icp4/icp5` 会让旧版系统小图标花屏）：
 
 ```bash
 swiftc -O tools/icon/render_icon.swift -o /tmp/render_icon
 /tmp/render_icon /tmp/NetSwitch.iconset
-# 可选：pip install zopfli 后逐个压缩 /tmp/NetSwitch.iconset/*.png
 python3 tools/icon/pack_icns.py /tmp/NetSwitch.iconset Resources/AppIcon.icns
 ./build.sh
-killall Dock    # 刷新 Dock 缓存的旧图标
+killall Dock    # 刷新 Dock 缓存的旧图标（若仍显示旧图，先 rm -rf ~/Library/Caches/com.apple.iconservices.store 再重启 Dock/Finder）
 ```
 
 「当前网卡」标题与下拉列表里的图标不是图片资源，而是 `ServicePicker` 在运行时用 CoreGraphics 自绘的彩色圆角方块（`drawTile` 绘底：20×20，方块 18×18、圆角 4.6，上浅下深渐变 + 顶部柔光）。标题用 `networkTileIcon()`（蓝底白色地球，系统 `network` 符号），下拉用 `tileIcon(wireless:)`（蓝底白色 `wifi` 波纹 / 灰底白色 `<•••>`）。
@@ -156,7 +155,7 @@ killall Dock    # 刷新 Dock 缓存的旧图标
 - 编译必须带 `-parse-as-library`（源码同时含顶层全局常量与 `@main`），并加 `-Xlinker -dead_strip`；编译后用 `strip -x` 去掉本地符号，二进制可从约 740 KB 降到约 340 KB
 - 窗口尺寸由 `fitWindowToContent(animated:)` 在 macOS 13+ 按内容高度显式校准为 600×450（macOS 26 的 `WindowGroup` 默认给 900×450，会破坏布局）
 - 主题切换用 `applyAppTheme()` 直接设置 `NSApp.appearance`，不要改用 SwiftUI `.preferredColorScheme`（macOS 26 从深色切回跟随系统会出现文字消失 / 配色错乱）
-- 图标由 `tools/icon/pack_icns.py` 直接打包 PNG 块，避免 `iconutil` 重编码后体积膨胀
+- 图标由 `tools/icon/pack_icns.py` 调用系统 `iconutil` 打包；不要为省体积把 16/32 图标手工写成 `icp4/icp5` PNG 块，macOS 12/14 会把小图标解成花屏
 - 界面改动可用 `screencapture -x -o -l <windowID> out.png` 截图核对
 - 更多历史决策与排查过程见 [`docs/dev-log.md`](docs/dev-log.md)
 

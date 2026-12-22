@@ -372,3 +372,9 @@
 - 附件架构修正：首次 Release 由 `macos-latest`（ARM64）按 `uname -m` 编成 ARM64，与本机验证的 x86_64 不符；工作流固定 `BUILD_ARCH: x86_64` 交叉编译并打印 `lipo -archs`，附件更名 `NetSwitch-v1.0.0-x86_64.zip`，发布步骤改为先删同名 Release（`--cleanup-tag=false`）再重建（提交 bbe4010）；tag 移到 bbe4010 重推，Release #2 success
 - 附件校验：`NetSwitch-v1.0.0-x86_64.zip` 871,068 字节、sha256 `66dc459e…b69f`；解压后二进制 `Mach-O 64-bit executable x86_64`、`codesign -v` 通过，二进制 sha256 `c52eec7c…01aa` 与本机验证版逐字节一致
 - 发布地址：https://github.com/jjqper/NetSwitch/releases/tag/v1.0.0
+
+### 迭代 v51（配色语义统一 + macOS 12/14 小图标花屏修复）
+- 配色：信息区「模式」的「使用 DHCP」「手动」统一橙色（`modeColor` 两分支均 `.orange`）；两张卡片「使用中」徽标统一绿色（`activeColor = .green`），语义拆分为「橙色 = 获取方式、绿色 = 使用中 / 配置一致」
+- 小图标花屏定位（本机 macOS 12.7.6 复现）：旧 `pack_icns.py` 手工把 16/32 的 PNG 写进 `icp4/icp5` 块，macOS 26 正常，但 macOS 12/14 按旧式像素数据解析 → `NSWorkspace.icon(forFile:)` 在 16/32px 绘制出彩色噪点（64px 及以上正常）；`iconutil` 解包同样得到花图
+- 修复：`pack_icns.py` 改为委托 `/usr/bin/iconutil -c icns`，16x16/32x32 写入旧式 `ic04/ic05`（ARGB）块 + `info` 元数据（`iconutil` 输出块序：ic12/ic07/ic13/ic08/ic04/ic14/ic09/ic05/ic10/ic11/info）；重新生成 `Resources/AppIcon.icns`（1,296,549 字节，App 约 1.6 MB），同步更新 README / CHANGELOG
+- 验证：新 Bundle ID 副本用 `NSWorkspace` 取图放大检查，16px（蓝底方块 + 节点/箭头）、32px、64px 全部正常；正式 App 在 macOS 12 上 `lsregister -f -R` + `killall iconservicesagent/Dock/Finder` 并 touch bundle 后，`NSWorkspace` 取到新图标、Dock 显示蓝色双向箭头；重启 App 截图确认手动模式下「模式：手动」橙色、旁路由「使用中」绿色、4 项信息绿色

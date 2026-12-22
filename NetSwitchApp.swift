@@ -626,10 +626,9 @@ struct ContentView: View {
         return .primary
     }
 
-    /// 两种模式用不同颜色区分：DHCP 橙、手动 蓝
+    /// 只要识别出模式（使用 DHCP / 手动），一律用橙色标识；不再用蓝色区分手动
     private var modeColor: Color {
-        if current.mode == "使用 DHCP" { return .orange }
-        if current.mode == "手动" { return .accentColor }
+        if current.mode == "使用 DHCP" || current.mode == "手动" { return .orange }
         return .primary
     }
 
@@ -907,9 +906,8 @@ struct ContentView: View {
                     .font(.system(size: 15, weight: .semibold))
                 Spacer()
                 if shownActive == mode {
-                    // 「使用中」与信息区「模式」值同色：主路由（使用 DHCP）橙、旁路由（手动）蓝，
-                    // 让「模式」里的取值和卡片上的「使用中」一眼对上号；绿/红仍专用于配置是否一致
-                    let activeColor: Color = mode == 1 ? .orange : .accentColor
+                    // 「使用中」两张卡片统一用绿色，表示当前生效的卡片；信息区「模式」则统一橙色表示获取方式
+                    let activeColor: Color = .green
                     Text("使用中")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(activeColor)

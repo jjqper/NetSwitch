@@ -1,33 +1,26 @@
 #!/usr/bin/env python3
-"""把 iconset 目录里的 PNG 直接打包成 .icns（不经过 iconutil 重编码，保留原始 PNG 压缩）"""
-import os
-import struct
+"""把 iconset 目录打包成 .icns（委托系统 iconutil，保证各尺寸在旧版 macOS 上也能正确解码）
+
+注意：不要手工把 16x16 / 32x32 的 PNG 塞进 icp4 / icp5 块——macOS 26 能读，
+但 macOS 12 / 14 会把这些块按旧式像素数据解析，导致 Dock / 访达里的小图标花屏。
+iconutil 会把 16 / 32 写进旧式 ic04 / ic05 块、其余尺寸写 PNG，并附带 info 元数据，
+是各版本 macOS 都兼容的标准形态。
+"""
+import subprocess
 import sys
 
-TYPES = {
-    "icon_16x16.png": b"icp4",
-    "icon_16x16@2x.png": b"ic11",
-    "icon_32x32.png": b"icp5",
-    "icon_32x32@2x.png": b"ic12",
-    "icon_128x128.png": b"ic07",
-    "icon_128x128@2x.png": b"ic13",
-    "icon_256x256.png": b"ic08",
-    "icon_256x256@2x.png": b"ic14",
-    "icon_512x512.png": b"ic09",
-    "icon_512x512@2x.png": b"ic10",
-}
 
 def main(iconset_dir, out_path):
-    chunks = []
-    for name, kind in TYPES.items():
-        path = os.path.join(iconset_dir, name)
-        if not os.path.isfile(path):
-            continue
-        data = open(path, "rb").read()
-        chunks.append(kind + struct.pack(">I", 8 + len(data)) + data)
-    body = b"".join(chunks)
-    with open(out_path, "wb") as f:
-        f.write(b"icns" + struct.pack(">I", 8 + len(body)) + body)
+    result = subprocess.run(
+        ["/usr/bin/iconutil", "-c", "icns", iconset_dir, "-o", out_path],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        sys.stderr.write(result.stderr or "iconutil 打包失败\n")
+        sys.exit(result.returncode)
+    print(f"wrote {out_path} ({len(open(out_path, 'rb').read())} bytes)")
+
 
 if __name__ == "__main__":
     if len(sys.argv) != 3:
