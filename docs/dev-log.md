@@ -378,3 +378,8 @@
 - 小图标花屏定位（本机 macOS 12.7.6 复现）：旧 `pack_icns.py` 手工把 16/32 的 PNG 写进 `icp4/icp5` 块，macOS 26 正常，但 macOS 12/14 按旧式像素数据解析 → `NSWorkspace.icon(forFile:)` 在 16/32px 绘制出彩色噪点（64px 及以上正常）；`iconutil` 解包同样得到花图
 - 修复：`pack_icns.py` 改为委托 `/usr/bin/iconutil -c icns`，16x16/32x32 写入旧式 `ic04/ic05`（ARGB）块 + `info` 元数据（`iconutil` 输出块序：ic12/ic07/ic13/ic08/ic04/ic14/ic09/ic05/ic10/ic11/info）；重新生成 `Resources/AppIcon.icns`（1,296,549 字节，App 约 1.6 MB），同步更新 README / CHANGELOG
 - 验证：新 Bundle ID 副本用 `NSWorkspace` 取图放大检查，16px（蓝底方块 + 节点/箭头）、32px、64px 全部正常；正式 App 在 macOS 12 上 `lsregister -f -R` + `killall iconservicesagent/Dock/Finder` 并 touch bundle 后，`NSWorkspace` 取到新图标、Dock 显示蓝色双向箭头；重启 App 截图确认手动模式下「模式：手动」橙色、旁路由「使用中」绿色、4 项信息绿色
+
+### 迭代 v52（截图更新、推送 GitHub 与重新存档）
+- 以本机 macOS 12.7.6 正式版 App 重新截取浅色 / 深色 / 关于三张界面图：浅色为「跟随系统」、深色经 `state.json` 切换主题后重启捕获、关于面板用临时副本自动弹出捕获，随后恢复 `theme=system` 与原有状态
+- 截图内容为当前真实配置：Wi‑Fi · en1、手动 192.168.2.49、四项全绿、「模式：手动」橙色、旁路由「使用中」绿色、免密开启；与本机 1x 屏幕原始 600×446（关于 284×187）经 Lanczos 2× 放大为 1200×892（关于 568×374），替换 `docs/images/` 三张图，同步 CHANGELOG [Unreleased]
+- 工作区提交并通过 `origin`（GitHub `main`，HTTPS）推送；重新运行 `./build.sh` 构建 x86_64 App 并打包 `NetSwitch-2026-12-22.zip` 存档
